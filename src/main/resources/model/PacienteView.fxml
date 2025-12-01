@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<BorderPane xmlns:fx="http://javafx.com/fxml"
+            fx:controller="org.controller.PacienteController"
+            prefWidth="900" prefHeight="600">
+
+    <!-- ======================== TOPO ============================ -->
+    <top>
+        <VBox alignment="CENTER" spacing="10">
+            <padding>
+                <Insets top="20" right="20" bottom="10" left="20"/>
+            </padding>
+
+            <Label text="Sistema de Gerenciamento da Clínica"
+                   style="-fx-font-size: 24px; -fx-font-weight: bold;"/>
+            <Separator prefWidth="750"/>
+        </VBox>
+    </top>
+
+    <!-- ======================== CENTRO ============================ -->
+    <center>
+        <VBox spacing="20" alignment="TOP_CENTER">
+            <padding>
+                <Insets top="20" right="20" bottom="20" left="20"/>
+            </padding>
+
+            <!-- FORMULÁRIO -->
+            <GridPane hgap="15" vgap="15">
+
+                <columnConstraints>
+                    <ColumnConstraints halignment="RIGHT" minWidth="120"/>
+                    <ColumnConstraints halignment="LEFT" minWidth="220"/>
+                    <ColumnConstraints halignment="RIGHT" minWidth="120"/>
+                    <ColumnConstraints halignment="LEFT" minWidth="220"/>
+                </columnConstraints>
+
+                <!-- ID -->
+                <Label text="ID:" GridPane.rowIndex="0" GridPane.columnIndex="0"/>
+                <TextField fx:id="txtId"
+                           GridPane.rowIndex="0" GridPane.columnIndex="1"
+                           promptText="ID do paciente"
+                           style="-fx-background-radius: 6; -fx-padding: 8;"/>
+
+                <!-- Nome -->
+                <Label text="Nome:" GridPane.rowIndex="0" GridPane.columnIndex="2"/>
+                <TextField fx:id="txtNome"
+                           GridPane.rowIndex="0" GridPane.columnIndex="3"
+                           promptText="Digite o nome"
+                           style="-fx-background-radius: 6; -fx-padding: 8;"/>
+
+                <!-- CPF -->
+                <Label text="CPF:" GridPane.rowIndex="1" GridPane.columnIndex="0"/>
+                <TextField fx:id="txtCpf"
+                           GridPane.rowIndex="1" GridPane.columnIndex="1"
+                           promptText="Somente números"
+                           style="-fx-background-radius: 6; -fx-padding: 8;"/>
+
+                <!-- Data Nascimento -->
+                <Label text="Nascimento:" GridPane.rowIndex="1" GridPane.columnIndex="2"/>
+                <DatePicker fx:id="dateNascimento"
+                            GridPane.rowIndex="1" GridPane.columnIndex="3"
+                            style="-fx-background-radius: 6; -fx-padding: 6;"/>
+
+                <!-- Telefone -->
+                <Label text="Telefone:" GridPane.rowIndex="2" GridPane.columnIndex="0"/>
+                <TextField fx:id="txtTelefone"
+                           GridPane.rowIndex="2" GridPane.columnIndex="1"
+                           promptText="(00) 00000-0000"
+                           style="-fx-background-radius: 6; -fx-padding: 8;"/>
+
+                <!-- Mensagem erro -->
+                <Label fx:id="lblErro" textFill="red"
+                       GridPane.rowIndex="3" GridPane.columnIndex="0"
+                       GridPane.columnSpan="4"
+                       style="-fx-font-size: 14px;"/>
+
+            </GridPane>
+
+            <!-- BOTÕES -->
+            <HBox spacing="15" alignment="CENTER">
+                <Button text="Cadastrar" fx:id="btnCadastrar" onAction="#cadastrar"/>
+                <Button text="Buscar" fx:id="btnBuscar" onAction="#buscar"/>
+                <Button text="Atualizar" fx:id="btnAtualizar" onAction="#atualizar"/>
+                <Button text="Excluir" fx:id="btnExcluir" onAction="#excluir"/>
+                <Button text="Voltar" fx:id="btnVoltar" onAction="#voltar"/>
+            </HBox>
+
+            <!-- TABELA -->
+            <TableView fx:id="tabelaPacientes" prefHeight="250" maxWidth="750">
+                <columns>
+                    <TableColumn fx:id="colId" text="ID" prefWidth="60"/>
+                    <TableColumn fx:id="colNome" text="Nome" prefWidth="200"/>
+                    <TableColumn fx:id="colCpf" text="CPF" prefWidth="150"/>
+                    <TableColumn fx:id="colNascimento" text="Nascimento" prefWidth="150"/>
+                    <TableColumn fx:id="colTelefone" text="Telefone" prefWidth="150"/>
+                </columns>
+            </TableView>
+
+        </VBox>
+    </center>
+
+</BorderPane>
