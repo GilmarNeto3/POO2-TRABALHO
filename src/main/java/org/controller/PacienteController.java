@@ -8,17 +8,12 @@ import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
 import javafx.scene.control.*;
 import javafx.util.StringConverter;
-import javafx.scene.control.TextFormatter;
 import org.dao.PacienteDAO;
 import org.model.Paciente;
 
-import java.io.BufferedReader;
-import java.io.FileReader;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
-import java.util.*;
-import java.util.function.UnaryOperator;
-import java.util.stream.Collectors;
+import java.util.List;
 
 public class PacienteController {
 
@@ -38,25 +33,18 @@ public class PacienteController {
     @FXML private TableColumn<Paciente, LocalDate> colNascimento;
     @FXML private TableColumn<Paciente, String> colTelefone;
 
-    private PacienteDAO dao = new PacienteDAO();
+    private final PacienteDAO dao = new PacienteDAO();
 
-    private enum Modo { NORMAL, BUSCAR, EXCLUIR }
-    private Modo modoAtual = Modo.NORMAL;
-
-    // ============================================================
-    // INIT
-    // ============================================================
     @FXML
     public void initialize() {
 
-        // Colunas
         colId.setCellValueFactory(c -> new SimpleIntegerProperty(c.getValue().getId()).asObject());
         colNome.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getNome()));
         colCpf.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getCpf()));
 
         DateTimeFormatter formatBR = DateTimeFormatter.ofPattern("dd/MM/yyyy");
         colNascimento.setCellValueFactory(c -> new SimpleObjectProperty<>(c.getValue().getDataNascimento()));
-        colNascimento.setCellFactory(column -> new TableCell<Paciente, LocalDate>() {
+        colNascimento.setCellFactory(column -> new TableCell<>() {
             @Override
             protected void updateItem(LocalDate item, boolean empty) {
                 super.updateItem(item, empty);
@@ -76,9 +64,7 @@ public class PacienteController {
         listarTodos();
     }
 
-    // ============================================================
-    // CPF — aceita apenas números enquanto digita
-    // ============================================================
+    // ----------- FILTROS DE ENTRADA -----------
     private void aplicarCpfSomenteNumeros() {
         txtCpf.setTextFormatter(new TextFormatter<>(change -> {
             if (!change.getControlNewText().matches("\\d*")) return null;
@@ -87,9 +73,6 @@ public class PacienteController {
         }));
     }
 
-    // ============================================================
-    // ID — somente números
-    // ============================================================
     private void aplicarIdSomenteNumeros() {
         txtId.setTextFormatter(new TextFormatter<>(change -> {
             if (!change.getControlNewText().matches("\\d*")) return null;
@@ -97,20 +80,15 @@ public class PacienteController {
         }));
     }
 
-    // ============================================================
-    // TELEFONE — somente números ao digitar
-    // ============================================================
     private void aplicarTelefoneSomenteNumeros() {
         txtTelefone.setTextFormatter(new TextFormatter<>(change -> {
             if (!change.getControlNewText().matches("\\d*")) return null;
-            if (change.getControlNewText().length() > 11) return null; // máximo 11 dígitos
+            if (change.getControlNewText().length() > 11) return null;
             return change;
         }));
     }
 
-    // ============================================================
-    // FORMATA TELEFONE APENAS AO SALVAR
-    // ============================================================
+    // ----------- TELEFONE FORMATADO -----------
     private String formatarTelefone(String numero) {
         numero = numero.replaceAll("\\D", "");
 
@@ -131,13 +109,11 @@ public class PacienteController {
         return numero;
     }
 
-    // ============================================================
-    // DATE PICKER BR
-    // ============================================================
+    // ----------- DATE PICKER BR -----------
     private void configurarDatePickerBR() {
         DateTimeFormatter formatter = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
-        dateNascimento.setConverter(new StringConverter<LocalDate>() {
+        dateNascimento.setConverter(new StringConverter<>() {
             @Override
             public String toString(LocalDate date) {
                 return (date != null) ? date.format(formatter) : "";
@@ -155,10 +131,7 @@ public class PacienteController {
             @Override
             public void updateItem(LocalDate date, boolean empty) {
                 super.updateItem(date, empty);
-
-                if (!empty && date.isAfter(LocalDate.now())) {
-                    setDisable(true);
-                }
+                setDisable(!empty && date.isAfter(LocalDate.now()));
             }
         });
     }
@@ -181,12 +154,13 @@ public class PacienteController {
             return;
         }
 
-        String cpf = formatarCPF(cpfNumeros);
-        String telefone = formatarTelefone(telefoneNumero);
-        int novoId = gerarProximoId();
+        Paciente p = new Paciente();
+        p.setNome(nome);
+        p.setCpf(formatarCPF(cpfNumeros));
+        p.setDataNascimento(data);
+        p.setTelefone(formatarTelefone(telefoneNumero));
 
-        Paciente p = new Paciente(novoId, nome, cpf, data, telefone);
-        dao.salvarPaciente(p);
+        dao.salvarPaciente(p);   // ID agora é gerado automaticamente pelo banco
 
         listarTodos();
         limparCampos();
@@ -195,19 +169,30 @@ public class PacienteController {
     @FXML
     public void buscar() {
 
-        String nome = txtNome.getText().trim().toLowerCase();
+        String nome = txtNome.getText().trim();
         String idStr = txtId.getText().trim();
 
-        List<Paciente> lista = dao.listarPacientes();
+        if (!idStr.isEmpty()) {
+            int id = Integer.parseInt(idStr);
+            Paciente p = dao.buscarPorId(id);
 
-        List<Paciente> filtrados = lista.stream()
-                .filter(p ->
-                        (idStr.isEmpty() || Integer.toString(p.getId()).equals(idStr)) &&
-                                (nome.isEmpty() || p.getNome().toLowerCase().contains(nome))
-                )
-                .collect(Collectors.toList());
+            if (p != null) {
+                tabelaPacientes.setItems(FXCollections.observableArrayList(p));
+            } else {
+                tabelaPacientes.setItems(FXCollections.observableArrayList());
+                lblErro.setText("Paciente não encontrado.");
+            }
+            return;
+        }
 
-        tabelaPacientes.setItems(FXCollections.observableArrayList(filtrados));
+        if (!nome.isEmpty()) {
+            tabelaPacientes.setItems(FXCollections.observableArrayList(
+                    dao.buscarPacientePorNome(nome)
+            ));
+            return;
+        }
+
+        listarTodos();
     }
 
     @FXML
@@ -220,36 +205,20 @@ public class PacienteController {
 
         int id = Integer.parseInt(txtId.getText());
 
-        Optional<Paciente> opt = dao.listarPacientes().stream()
-                .filter(p -> p.getId() == id)
-                .findFirst();
-
-        if (opt.isEmpty()) {
+        Paciente atual = dao.buscarPorId(id);
+        if (atual == null) {
             lblErro.setText("Paciente não encontrado.");
             return;
         }
 
-        Paciente atual = opt.get();
+        // Atualiza apenas os campos preenchidos
+        if (!txtNome.getText().isEmpty()) atual.setNome(txtNome.getText());
+        if (!txtCpf.getText().isEmpty()) atual.setCpf(formatarCPF(txtCpf.getText().replaceAll("\\D", "")));
+        if (dateNascimento.getValue() != null) atual.setDataNascimento(dateNascimento.getValue());
+        if (!txtTelefone.getText().isEmpty()) atual.setTelefone(formatarTelefone(txtTelefone.getText()));
 
-        String cpf =
-                txtCpf.getText().isEmpty()
-                        ? atual.getCpf()
-                        : formatarCPF(txtCpf.getText().replaceAll("\\D", ""));
+        dao.atualizarPaciente(atual);
 
-        String telefone =
-                txtTelefone.getText().isEmpty()
-                        ? atual.getTelefone()
-                        : formatarTelefone(txtTelefone.getText());
-
-        Paciente novo = new Paciente(
-                id,
-                txtNome.getText().isEmpty() ? atual.getNome() : txtNome.getText(),
-                cpf,
-                dateNascimento.getValue() == null ? atual.getDataNascimento() : dateNascimento.getValue(),
-                telefone
-        );
-
-        dao.atualizarPaciente(novo);
         listarTodos();
         limparCampos();
     }
@@ -257,13 +226,12 @@ public class PacienteController {
     @FXML
     public void excluir() {
 
-        String idStr = txtId.getText().trim();
-        if (idStr.isEmpty()) {
-            lblErro.setText("Informe um ID.");
+        if (txtId.getText().isEmpty()) {
+            lblErro.setText("Informe o ID.");
             return;
         }
 
-        int id = Integer.parseInt(idStr);
+        int id = Integer.parseInt(txtId.getText());
         dao.excluirPaciente(id);
 
         listarTodos();
@@ -277,9 +245,8 @@ public class PacienteController {
         lblErro.setText("");
     }
 
-    // ============================================================
-    // LISTA / LIMPAR / ID
-    // ============================================================
+    // ----------- LISTAR / LIMPAR -----------
+
     @FXML
     public void listarTodos() {
         ObservableList<Paciente> lista = FXCollections.observableArrayList(dao.listarPacientes());
@@ -295,30 +262,9 @@ public class PacienteController {
         lblErro.setText("");
     }
 
-    private int gerarProximoId() {
-        int ultimoId = 0;
-
-        try (BufferedReader br = new BufferedReader(new FileReader("pacientes.csv"))) {
-            br.readLine();
-            String linha;
-
-            while ((linha = br.readLine()) != null) {
-                if (!linha.trim().isEmpty()) {
-                    int id = Integer.parseInt(linha.split(";")[0]);
-                    ultimoId = Math.max(ultimoId, id);
-                }
-            }
-        } catch (Exception ignored) {}
-
-        return ultimoId + 1;
-    }
-
-    // ============================================================
-    // CPF FORMATADO 000.000.000-00
-    // ============================================================
+    // ----------- CPF FORMATADO -----------
     private String formatarCPF(String cpfNumeros) {
-        if (cpfNumeros == null || cpfNumeros.length() != 11)
-            return cpfNumeros;
+        if (cpfNumeros.length() != 11) return cpfNumeros;
 
         return cpfNumeros.substring(0,3) + "." +
                 cpfNumeros.substring(3,6) + "." +

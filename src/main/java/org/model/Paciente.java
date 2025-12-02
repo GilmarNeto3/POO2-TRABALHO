@@ -1,13 +1,23 @@
 package org.model;
 
+import jakarta.persistence.*;
 import java.time.LocalDate;
 
+@Entity
+@Table(name = "paciente")
 public class Paciente {
 
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private int id;
+
     private String nome;
+
+    @Column(unique = true, length = 14)
     private String cpf;
+
     private LocalDate dataNascimento;
+
     private String telefone;
 
     public Paciente(int id, String nome, String cpf, LocalDate dataNascimento, String telefone) {

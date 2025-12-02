@@ -1,143 +1,91 @@
 package org.dao;
 
+import jakarta.persistence.*;
 import org.model.Paciente;
 
-import java.io.*;
-import java.nio.file.*;
-import java.time.LocalDate;
-import java.time.format.DateTimeFormatter;
-import java.util.ArrayList;
 import java.util.List;
 
 public class PacienteDAO {
 
-    private final Path caminho = Paths.get("pacientes.csv");
-
-    // FORMATO BR
-    private final DateTimeFormatter formatter = DateTimeFormatter.ofPattern("dd/MM/yyyy");
-
-    public PacienteDAO() {
-        if (!Files.exists(caminho)) {
-            try {
-                Files.createFile(caminho);
-
-                // Criar cabeçalho no arquivo novo
-                try (BufferedWriter bw = Files.newBufferedWriter(caminho)) {
-                    bw.write("id;nome;cpf;data_nascimento;telefone");
-                    bw.newLine();
-                }
-
-            } catch (IOException e) {
-                throw new RuntimeException("Erro ao criar arquivo CSV!", e);
-            }
-        }
-    }
-
-    // -----------------------------------------------------
-    // Gerar novo ID
-    // -----------------------------------------------------
-    private int gerarNovoId() {
-        List<Paciente> lista = listarPacientes();
-        if (lista.isEmpty()) return 1;
-        return lista.get(lista.size() - 1).getId() + 1;
-    }
+    private static final EntityManagerFactory emf =
+            Persistence.createEntityManagerFactory("un-jpa");
 
     // -----------------------------------------------------
     // SALVAR
     // -----------------------------------------------------
     public void salvarPaciente(Paciente paciente) {
-        paciente.setId(gerarNovoId());
+        EntityManager em = emf.createEntityManager();
 
-        try (BufferedWriter bw = Files.newBufferedWriter(caminho, StandardOpenOption.APPEND)) {
-            bw.write(paciente.getId() + ";" +
-                    paciente.getNome() + ";" +
-                    paciente.getCpf() + ";" +
-                    paciente.getDataNascimento().format(formatter) + ";" +
-                    paciente.getTelefone());
-            bw.newLine();
-        } catch (IOException e) {
-            throw new RuntimeException("Erro ao salvar paciente!", e);
+        try {
+            em.getTransaction().begin();
+            em.persist(paciente);
+            em.getTransaction().commit();
+        } finally {
+            em.close();
         }
     }
 
     // -----------------------------------------------------
-    // LISTAR
+    // LISTAR TODOS
     // -----------------------------------------------------
     public List<Paciente> listarPacientes() {
-        List<Paciente> lista = new ArrayList<>();
+        EntityManager em = emf.createEntityManager();
+        List<Paciente> lista = null;
 
-        try (BufferedReader br = new BufferedReader(new FileReader("pacientes.csv"))) {
-
-            String linha;
-
-            // ⚠️ PULAR CABEÇALHO
-            br.readLine();
-
-            while ((linha = br.readLine()) != null) {
-
-                if (linha.trim().isEmpty()) continue;
-
-                String[] campos = linha.split(";");
-
-                if (campos.length < 5) continue;
-
-                Paciente p = new Paciente();
-                p.setId(Integer.parseInt(campos[0]));
-                p.setNome(campos[1]);
-                p.setCpf(campos[2]);
-                p.setDataNascimento(LocalDate.parse(campos[3], formatter));
-                p.setTelefone(campos[4]);
-
-                lista.add(p);
-            }
-
-        } catch (Exception e) {
-            e.printStackTrace();
+        try {
+            lista = em.createQuery("FROM Paciente", Paciente.class).getResultList();
+        } finally {
+            em.close();
         }
 
         return lista;
     }
 
-
     // -----------------------------------------------------
     // BUSCAR POR NOME
     // -----------------------------------------------------
     public List<Paciente> buscarPacientePorNome(String nomeBusca) {
-        List<Paciente> resultado = new ArrayList<>();
+        EntityManager em = emf.createEntityManager();
+        List<Paciente> lista = null;
 
-        for (Paciente p : listarPacientes()) {
-            if (p.getNome().toLowerCase().contains(nomeBusca.toLowerCase())) {
-                resultado.add(p);
-            }
+        try {
+            lista = em.createQuery(
+                            "FROM Paciente p WHERE LOWER(p.nome) LIKE LOWER(:nome)",
+                            Paciente.class)
+                    .setParameter("nome", "%" + nomeBusca + "%")
+                    .getResultList();
+        } finally {
+            em.close();
         }
-        return resultado;
+
+        return lista;
+    }
+
+    // -----------------------------------------------------
+    // BUSCAR POR ID
+    // -----------------------------------------------------
+    public Paciente buscarPorId(int id) {
+        EntityManager em = emf.createEntityManager();
+
+        try {
+            return em.find(Paciente.class, id);
+        } finally {
+            em.close();
+        }
     }
 
     // -----------------------------------------------------
     // ATUALIZAR
     // -----------------------------------------------------
-    public void atualizarPaciente(Paciente pacienteAtualizado) {
-        List<Paciente> lista = listarPacientes();
+    public void atualizarPaciente(Paciente paciente) {
+        EntityManager em = emf.createEntityManager();
 
-        try (BufferedWriter bw = Files.newBufferedWriter(caminho)) {
-
-            bw.write("id;nome;cpf;data_nascimento;telefone");
-            bw.newLine();
-
-            for (Paciente p : lista) {
-                if (p.getId() == pacienteAtualizado.getId()) {
-                    p = pacienteAtualizado;
-                }
-
-                bw.write(p.getId() + ";" +
-                        p.getNome() + ";" +
-                        p.getCpf() + ";" +
-                        p.getDataNascimento().format(formatter) + ";" +
-                        p.getTelefone());
-                bw.newLine();
-            }
-        } catch (IOException e) {
-            throw new RuntimeException("Erro ao atualizar paciente!", e);
+        try {
+            em.getTransaction().begin();
+            em.merge(paciente);   // <- substitui sua lógica inteira de reescrever CSV
+            em.getTransaction().commit();
+        } finally {
+            em.close();
         }
     }
 
@@ -145,25 +93,19 @@ public class PacienteDAO {
     // EXCLUIR
     // -----------------------------------------------------
     public void excluirPaciente(int id) {
-        List<Paciente> lista = listarPacientes();
+        EntityManager em = emf.createEntityManager();
 
-        try (BufferedWriter bw = Files.newBufferedWriter(caminho)) {
+        try {
+            Paciente paciente = em.find(Paciente.class, id);
 
-            bw.write("id;nome;cpf;data_nascimento;telefone");
-            bw.newLine();
-
-            for (Paciente p : lista) {
-                if (p.getId() != id) {
-                    bw.write(p.getId() + ";" +
-                            p.getNome() + ";" +
-                            p.getCpf() + ";" +
-                            p.getDataNascimento().format(formatter) + ";" +
-                            p.getTelefone());
-                    bw.newLine();
-                }
+            if (paciente != null) {
+                em.getTransaction().begin();
+                em.remove(paciente);
+                em.getTransaction().commit();
             }
-        } catch (IOException e) {
-            throw new RuntimeException("Erro ao excluir paciente!", e);
+
+        } finally {
+            em.close();
         }
     }
 }
