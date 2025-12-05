@@ -13,6 +13,7 @@
         <maven.compiler.source>22</maven.compiler.source>
         <maven.compiler.target>22</maven.compiler.target>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <javafx.version>22</javafx.version>
     </properties>
 
     <!-- GERENCIA TODA A VERSÃO DO HIBERNATE -->
@@ -30,17 +31,23 @@
 
     <dependencies>
 
-        <!-- JavaFX -->
+        <!-- JavaFX (TODOS NA MESMA VERSÃO) -->
         <dependency>
             <groupId>org.openjfx</groupId>
             <artifactId>javafx-controls</artifactId>
-            <version>22</version>
+            <version>${javafx.version}</version>
         </dependency>
 
         <dependency>
             <groupId>org.openjfx</groupId>
             <artifactId>javafx-fxml</artifactId>
-            <version>17.0.6</version>
+            <version>${javafx.version}</version>
+        </dependency>
+
+        <dependency>
+            <groupId>org.openjfx</groupId>
+            <artifactId>javafx-graphics</artifactId>
+            <version>${javafx.version}</version>
         </dependency>
 
         <!-- Jakarta Persistence 3.1 -->
@@ -50,13 +57,13 @@
             <version>3.2.0</version>
         </dependency>
 
-        <!-- Hibernate Core (GERENCIADO PELO PLATFORM) -->
+        <!-- Hibernate Core -->
         <dependency>
             <groupId>org.hibernate.orm</groupId>
             <artifactId>hibernate-core</artifactId>
         </dependency>
 
-        <!-- Transaction API 2.0 (OBRIGATÓRIA PARA HIBERNATE 7) -->
+        <!-- Transaction API -->
         <dependency>
             <groupId>jakarta.transaction</groupId>
             <artifactId>jakarta.transaction-api</artifactId>
@@ -79,5 +86,22 @@
         </dependency>
 
     </dependencies>
+
+    <build>
+        <plugins>
+
+            <!-- PLUGIN PARA RODAR JAVAFX -->
+            <plugin>
+                <groupId>org.openjfx</groupId>
+                <artifactId>javafx-maven-plugin</artifactId>
+                <version>0.0.8</version>
+                <configuration>
+                    <mainClass>org.view.Main</mainClass>
+                </configuration>
+            </plugin>
+
+
+        </plugins>
+    </build>
 
 </project>

@@ -9,9 +9,11 @@
 
         <class>org.model.Usuario</class>
         <class>org.model.Paciente</class>
+        <class>org.model.Despesa</class>
+
 
         <properties>
-            <property name="jakarta.persistence.jdbc.url" value="jdbc:postgresql://localhost:5432/db-java"/>
+            <property name="jakarta.persistence.jdbc.url" value="jdbc:postgresql://localhost:5432/gilmar"/>
             <property name="jakarta.persistence.jdbc.user" value="postgres"/>
             <property name="jakarta.persistence.jdbc.password" value="2395"/>
             <property name="jakarta.persistence.jdbc.driver" value="org.postgresql.Driver"/>
